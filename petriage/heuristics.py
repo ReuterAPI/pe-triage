@@ -295,6 +295,10 @@ def _check_sections_pairwise(pe: PE, add) -> None:
 
 
 def _check_imports(pe: PE, add) -> None:
+    # TODO: used_apis subtracts exports, which fixes the kernel32 false positive and buys a
+    # false negative in exchange. A malicious binary that exports VirtualAllocEx — trivial, just add
+    # it to a .def — has that API removed from consideration. I don't have a cheap fix. The right one
+    # is disassembly: an export is a claim, a call is a fact. Worth knowing the trade is there.
     apis = pe.used_apis
 
     if not pe.imports and not pe.imports_ordinal_only:
@@ -404,6 +408,7 @@ def _check_headers(pe: PE, add) -> None:
                 evidence={"machine": pe.machine_name},
             )
         )
+
 
 
 

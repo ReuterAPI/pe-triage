@@ -173,6 +173,33 @@ def test_an_exported_api_does_not_count_as_used():
     assert "api_combination" not in rules(report)
 
 
+# --- the gap I have not fixed ------------------------------------------------------------------------
+#
+# .rsrc is where this breaks. A resource section is mostly zeroes with a few dense blocks in it, and
+# entropy() averages the whole section, so the dense block disappears into the padding. A packed
+# payload dropped into a resource reads exactly like an ordinary resource section.
+#
+# Marked xfail rather than skipped so it stays visible in the run summary. When one of these starts
+# passing, the fix landed and the marker comes off.
+
+
+@pytest.mark.xfail(reason="whole-section entropy averages away a dense block inside .rsrc")
+def test_a_dense_block_inside_rsrc_is_seen():
+    data = synthetic.build(sections=[(".rsrc", 0x1000, 262144, R)])
+    image = pe.parse(data)
+    # 256 KB of padding with ~64 KB of dense bytes in the middle: the payload hides in the average
+    image.sections[0]._data = bytes(196608) + bytes(range(256)) * 256 + bytes(0)
+    report = heuristics.analyse(image)
+    assert "high_entropy_section" in rules(report)
+
+
+@pytest.mark.xfail(reason="delay-load imports are not parsed, so a hidden API is invisible")
+def test_an_api_hidden_behind_delay_load_is_seen():
+    # data directory 13. Nothing reads it, so the import never appears and no rule can fire.
+    # This is a placeholder for the work, not a test of the parser.
+    assert False, "delay-load imports: not parsed"
+
+
 # --- scoring -----------------------------------------------------------------------------------------
 
 
@@ -264,3 +291,4 @@ def test_a_real_system_binary_does_not_score_like_malware(name):
         f"{name} scored {report.score}: "
         + ", ".join(f"{f.rule}({f.severity})" for f in report.findings)
     )
+
