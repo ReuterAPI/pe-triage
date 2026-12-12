@@ -1,7 +1,7 @@
 # pe-triage
 
-Static triage of Windows PE files. Parses the format by hand — no `pefile`, no `lief` — and reports
-what it finds with evidence attached.
+Static triage of Windows PE files. Parses the format by hand. No `pefile`, no `lief`. Reports what it finds
+with evidence attached.
 
 The rules are not the interesting part. The false-positive log is: every rule that fired on a system
 library, what I got wrong, and what changed. Five of them. That's the section to read if you're
@@ -36,8 +36,8 @@ Five rules looked reasonable and were wrong. Every one of them was found the sam
 embarrassing in retrospect because it's the cheapest test set in the world: run it on
 `C:\Windows\System32` and see what comes back.
 
-**One suspicious API meant suspicious.** The first version scored any import from a list — 
-`VirtualAllocEx`, `WriteProcessMemory`, `CreateRemoteThread`, that family — because those are the
+**One suspicious API meant suspicious.** The first version scored any import from a list. 
+`VirtualAllocEx`, `WriteProcessMemory`, `CreateRemoteThread`, that family, because those are the
 functions you see in an injection writeup and it felt like a reasonable proxy for "does injection".
 `kernel32.dll` scored 100/100, likely hostile. Of course it did. It forwards the WinAPI, so it imports
 every single one of them, and so does anything that links against it, which is everything.
@@ -54,7 +54,7 @@ after    kernel32.dll   score 0    nothing found
 
 The fix was combinations instead of single names. `VirtualAllocEx` on its own means nothing.
 `VirtualAllocEx` and `WriteProcessMemory` and `CreateRemoteThread` together is a technique, and it's
-worth saying out loud that this is still only a hint — an import is what a binary *could* call.
+worth saying out loud that this is still only a hint. An import is what a binary *could* call.
 
 Combinations were still wrong, for a reason I should have seen coming. With combinations in place
 `kernel32` still scored 100, because it exports `VirtualAllocEx` *and* imports it. That's what a
@@ -63,7 +63,7 @@ it re-exports from is an import. So the rule was firing on the wrapping, not the
 the export table from the import table before any rule runs fixed it, and that one line is the
 difference between a tool that flags Windows and a tool that doesn't.
 
-It costs a false negative, which I've traded knowingly — see the TODO in `_check_imports`.
+It costs a false negative, which I've traded knowingly (see the TODO in `_check_imports`).
 
 **VirtualAlloc plus VirtualProtect is not suspicious and never was.** It fired on six of eighteen
 system binaries. Those two together are a JIT. Any allocator. Demoted to `low`, where it stays,
@@ -78,7 +78,7 @@ lesson I keep re-learning. Fixed with a clamped C-string reader.
 
 And one that isn't a rule at all. My test for a clean binary used two imports, which tripped the
 "few imports for an executable" rule, which was correct behaviour and a wrong test. I changed the
-test, not the rule — but I'm writing it down because "I fixed the test" is the sentence you should be
+test, not the rule, but I'm writing it down because "I fixed the test" is the sentence you should be
 suspicious of.
 
 ## Calibration
@@ -97,8 +97,8 @@ plus 5 for `VirtualAlloc`/`VirtualProtect` plus 5 for `VirtualAlloc`/`WriteProce
 imports all three pairs because it wraps them for other people to call.
 
 The five-point ones I don't fully understand and haven't chased. `bcrypt.dll` is a crypto library.
-There is no obvious reason for it to import `VirtualAlloc` and `VirtualProtect` — nothing in it
-obviously allocates executable memory — and it does, and I've looked twice and left it alone rather
+Why does a crypto library need to allocate executable memory? Nothing in it
+obviously allocates executable memory, and it does, and I've looked twice and left it alone rather
 than add an exclusion for a reason I can't explain. Same for `rpcrt4.dll`. If you know why, tell me.
 
 The test suite asserts nothing here goes above 25. If a rule starts firing on system libraries, that
@@ -117,14 +117,14 @@ analyse     4.45ms  47.11ms 395.29ms  10052ms
 ```
 
 Parsing 400 files takes 170 ms. Analysing them takes ten seconds. So reading the format is not the
-cost — and if you'd asked me before I profiled it I'd have guessed the opposite, because binary
+cost. And if you'd asked me before I profiled it I'd have guessed the opposite, because binary
 parsing feels like the expensive part and it turns out to be 1.7% of the work.
 
 One function is 99% of the analysis: section entropy. Which brings me to two things I tried.
 
 I tried sampling 64 KB of each section instead of reading all of it, on the theory that a statistical
-measure doesn't need every byte. It gave an answer up to **1.58 bits out** on a 272 KB `.rsrc` — a
-mostly-empty section with a small dense block samples as almost entirely dense — and 16% of sections
+measure doesn't need every byte. It gave an answer up to **1.58 bits out** on a 272 KB `.rsrc`: a
+mostly-empty section with a small dense block samples as almost entirely dense. 16% of sections
 moved by more than 0.1 bits. That's not measurement noise, that's a different answer, and the answer is
 the entire product. Rejected.
 
@@ -154,7 +154,7 @@ does not tell you what it calls, or how, or whether the call is reachable. Every
 hint dressed up as a finding. The only way past that is a disassembler, and a disassembler is a
 different project.
 
-Packed binaries defeat it by design. A perfectly packed sample gets one finding — high entropy —
+Packed binaries defeat it by design. A perfectly packed sample gets one finding, high entropy,
 and then there is nothing left to look at, because imports are gone, the entry point is a stub, and
 the sections have been renamed. That's not a bug in the rules, it's the whole point of a packer. If
 that's what you're dealing with, this tool has told you the one useful thing it can and you need a
@@ -189,7 +189,8 @@ python -m pytest tests -q
 ```
 
 Every test builds its own PE in memory. One test changes one field, so a failure names the rule that
-moved. The two xfails are the real gaps — the `.rsrc` entropy case and delay-load — and they're
+moved. The two xfails are the real gaps (the `.rsrc` entropy case and delay-load). How do you test a
+packed-binary rule without a packed sample? I don't have one, so I marked it and moved on, and they're
 marked rather than skipped so they show up in the summary instead of disappearing.
 
 The skipped one is a system binary that isn't on every machine.

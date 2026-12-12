@@ -1,7 +1,27 @@
+# python
 __pycache__/
-*.pyc
-.pytest_cache/
+*.py[cod]
 *.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
 .venv/
+venv/
 build/
 dist/
+
+# editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# os
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# misc
+*.log
+scratch/

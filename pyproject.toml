@@ -5,13 +5,26 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "petriage"
 version = "0.1.0"
-description = "Static triage of PE files, parsed from raw bytes"
-requires-python = ">=3.11"
+description = "Static triage of Windows PE files, parsed from raw bytes"
 readme = "README.md"
+requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "jjk" }]
+keywords = ["pe", "malware", "triage", "reverse-engineering", "windows"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+# TODO: add the rest of the classifiers. Every time I type them out I get bored about four in.
 
 [project.scripts]
 petriage = "petriage.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+# TODO: no dependency on pytest in the runtime path was deliberate — `pip install .` should work on a
+# machine with no network. If that ever stops being true, this file is where it should be obvious.
 
 [tool.setuptools]
 packages = ["petriage"]
