@@ -189,11 +189,12 @@ python -m pytest tests -q
 ```
 
 Every test builds its own PE in memory. One test changes one field, so a failure names the rule that
-moved. The two xfails are the real gaps (the `.rsrc` entropy case and delay-load). How do you test a
-packed-binary rule without a packed sample? I don't have one, so I marked it and moved on, and they're
-marked rather than skipped so they show up in the summary instead of disappearing.
+moved. The two xfails are the real gaps: the `.rsrc` entropy case and delay-load. They're marked
+rather than skipped so they show up in the summary instead of disappearing.
 
-The skipped one is a system binary that isn't on every machine.
+The skipped one is a system binary that isn't on every machine. And the question I keep not
+answering: how do you write a test for packed-binary detection when you don't have a packed sample?
+I don't have one. If you do, the `high_entropy_section` rule is the one that wants it.
 
 ## Running
 
