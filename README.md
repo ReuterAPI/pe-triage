@@ -56,7 +56,7 @@ The fix was combinations instead of single names. `VirtualAllocEx` on its own me
 `VirtualAllocEx` and `WriteProcessMemory` and `CreateRemoteThread` together is a technique, and it's
 worth saying out loud that this is still only a hint — an import is what a binary *could* call.
 
-**Combinations were still wrong, for a reason I should have seen coming.** With combinations in place
+Combinations were still wrong, for a reason I should have seen coming. With combinations in place
 `kernel32` still scored 100, because it exports `VirtualAllocEx` *and* imports it. That's what a
 forwarder does: it doesn't implement the function, it re-exports it from somewhere else, and the thing
 it re-exports from is an import. So the rule was firing on the wrapping, not the calling. Subtracting
@@ -76,7 +76,7 @@ directory entries at all" on binaries with a thousand imports. The synthetic tes
 immediately; the real-file tests would have caught it first if I'd written them first, which is the
 lesson I keep re-learning. Fixed with a clamped C-string reader.
 
-**And one that isn't a rule at all.** My test for a clean binary used two imports, which tripped the
+And one that isn't a rule at all. My test for a clean binary used two imports, which tripped the
 "few imports for an executable" rule, which was correct behaviour and a wrong test. I changed the
 test, not the rule — but I'm writing it down because "I fixed the test" is the sentence you should be
 suspicious of.
@@ -92,11 +92,14 @@ rather than estimated.
 | bcrypt.dll, comctl32.dll, ole32.dll, rpcrt4.dll, msvcrt.dll | 5 |
 | kernel32.dll, ntdll.dll, user32.dll, advapi32.dll, gdi32.dll, wininet.dll, winhttp.dll, ws2_32.dll, setupapi.dll, notepad.exe, calc.exe, cmd.exe, svchost.exe | 0 |
 
-Thirteen of nineteen come back clean. `shell32.dll` at 25 is the honest worst case and it's 25 for a
-real reason: it imports `NtUnmapViewOfSection` and `WriteProcessMemory`, which is the process
-hollowing shape. It does that because it wraps those functions for other people to call. The rule is
-`medium` rather than `high` for exactly that reason, and it will keep scoring 25 until someone adds
-disassembly.
+Thirteen of nineteen come back clean. `shell32.dll` at 25 breaks down as 15 for the hollowing shape
+plus 5 for `VirtualAlloc`/`VirtualProtect` plus 5 for `VirtualAlloc`/`WriteProcessMemory`, and it
+imports all three pairs because it wraps them for other people to call.
+
+The five-point ones I don't fully understand and haven't chased. `bcrypt.dll` is a crypto library.
+There is no obvious reason for it to import `VirtualAlloc` and `VirtualProtect` — nothing in it
+obviously allocates executable memory — and it does, and I've looked twice and left it alone rather
+than add an exclusion for a reason I can't explain. Same for `rpcrt4.dll`. If you know why, tell me.
 
 The test suite asserts nothing here goes above 25. If a rule starts firing on system libraries, that
 test fails and names the file and the rule.
@@ -151,7 +154,7 @@ does not tell you what it calls, or how, or whether the call is reachable. Every
 hint dressed up as a finding. The only way past that is a disassembler, and a disassembler is a
 different project.
 
-**Packed binaries defeat it by design.** A perfectly packed sample gets one finding — high entropy —
+Packed binaries defeat it by design. A perfectly packed sample gets one finding — high entropy —
 and then there is nothing left to look at, because imports are gone, the entry point is a stub, and
 the sections have been renamed. That's not a bug in the rules, it's the whole point of a packer. If
 that's what you're dealing with, this tool has told you the one useful thing it can and you need a
@@ -162,7 +165,7 @@ is mostly padding with a few dense blocks in it, so averaging them hides the den
 have a test for this, marked `xfail`, and I have not fixed it. If you want to hide a payload from this
 tool, put it in a resource. Per-region entropy is the fix and it's maybe four hours.
 
-**Delay-load imports and TLS callbacks aren't parsed.** Delay-load is data directory 13. A binary can
+Delay-load imports and TLS callbacks aren't parsed. Delay-load is data directory 13. A binary can
 hide an API there and it never appears in the normal import table, so none of the combination rules
 can see it. TLS callbacks are directory 9, they run before the entry point, and they're a standard
 hook point. Both are marked TODO. Neither is hard.
@@ -170,11 +173,11 @@ hook point. Both are marked TODO. Neither is hard.
 **No Authenticode.** No signature checks, no publisher names, no hash lookups, no known-bad list. Every
 one of those is a real signal I don't have.
 
-**`SizeOfImage` is compared against the raw section end, not the aligned one.** Section alignment
+`SizeOfImage` is compared against the raw section end rather than the aligned one. Section alignment
 rounds up, so a legitimate image can appear to disagree with its own `SizeOfImage` and trip the rule
 as `medium`. I've seen it pass on everything in System32 and I don't trust that it holds elsewhere.
 
-**And the calibration is nineteen files, on one machine, on one Windows build.** It's the most
+And the calibration is nineteen files, on one machine, on one Windows build. It's the most
 important number in this README and it's from a sample I chose by typing file names I recognised.
 Treat the 25 as "roughly this" and not as a measured property of the tool.
 
@@ -202,3 +205,4 @@ python bench/run.py C:\Windows\System32 --limit 400
 Python 3.11 or newer. No third-party dependencies; `pytest` if you want the tests.
 
 MIT.
+
