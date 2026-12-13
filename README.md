@@ -32,11 +32,11 @@ about bytes and you can check it yourself in ten seconds.
 
 ## The false-positive log
 
-Five rules looked reasonable and were wrong. Every one of them was found the same way, which is
-embarrassing in retrospect because it's the cheapest test set in the world: run it on
-`C:\Windows\System32` and see what comes back.
+Five rules looked reasonable and were wrong. All five were found the same way: run it on
+`C:\Windows\System32` and see what comes back. That's the cheapest test set in the world and it took
+me an afternoon to think of it.
 
-**One suspicious API meant suspicious.** The first version scored any import from a list. 
+**One suspicious API meant suspicious.** The first version scored any import from a list.
 `VirtualAllocEx`, `WriteProcessMemory`, `CreateRemoteThread`, that family, because those are the
 functions you see in an injection writeup and it felt like a reasonable proxy for "does injection".
 `kernel32.dll` scored 100/100, likely hostile. Of course it did. It forwards the WinAPI, so it imports
@@ -78,8 +78,9 @@ lesson I keep re-learning. Fixed with a clamped C-string reader.
 
 And one that isn't a rule at all. My test for a clean binary used two imports, which tripped the
 "few imports for an executable" rule, which was correct behaviour and a wrong test. I changed the
-test, not the rule, but I'm writing it down because "I fixed the test" is the sentence you should be
-suspicious of.
+test.
+
+I'm writing that down because "I fixed the test" is the sentence to be suspicious of.
 
 ## Calibration
 
