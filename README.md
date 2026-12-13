@@ -97,9 +97,9 @@ plus 5 for `VirtualAlloc`/`VirtualProtect` plus 5 for `VirtualAlloc`/`WriteProce
 imports all three pairs because it wraps them for other people to call.
 
 The five-point ones I don't fully understand and haven't chased. `bcrypt.dll` is a crypto library.
-Why does a crypto library need to allocate executable memory? Nothing in it
-obviously allocates executable memory, and it does, and I've looked twice and left it alone rather
-than add an exclusion for a reason I can't explain. Same for `rpcrt4.dll`. If you know why, tell me.
+Why does a crypto library need to allocate executable memory? It does, and I've looked twice and left
+it alone rather than add an exclusion for a reason I can't explain. Same for `rpcrt4.dll`. If you
+know why, tell me.
 
 The test suite asserts nothing here goes above 25. If a rule starts firing on system libraries, that
 test fails and names the file and the rule.
