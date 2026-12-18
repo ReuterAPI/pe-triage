@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pe-triage</title>
+<style>
+  body { margin: 0; background: #101010; color: #e6e3dc; font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 64px 24px 96px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #b4b0a6; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #7d7a72; margin: 34px 0 10px; font-weight: 600; }
+  ul { margin: 0; padding-left: 18px; color: #b4b0a6; }
+  li { margin: 4px 0; }
+  pre { background: #171715; border: 1px solid #262522; padding: 12px 14px; overflow-x: auto; font-size: 13px; color: #d8d4cb; }
+  a { color: #d9a15b; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .back { font-size: 13px; color: #7d7a72; margin-bottom: 28px; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="https://reuterapi.github.io/">ReuterAPI</a>
+  <h1>pe-triage</h1>
+  <p>PE header, section and import parser and a small heuristic scorer. Python, no dependencies.</p>
+  <h2>What it does</h2>
+  <ul>
+    <li>parses headers, sections, imports and exports by hand, no pefile or lief</li>
+    <li>rules for RWX, entry point outside code, overlapping sections, entropy, API combinations</li>
+    <li>every finding comes with the evidence attached; the README has the false-positive log and calibration</li>
+    <li>tests build their own PE files in memory</li>
+  </ul>
+  <h2>Run</h2>
+  <pre>pip install pytest
+python -m pytest tests -q
+python -m petriage path\to\file.exe</pre>
+  <p><a href="https://github.com/ReuterAPI/pe-triage">github.com/ReuterAPI/pe-triage</a></p>
+</main>
+</body>
+</html>
